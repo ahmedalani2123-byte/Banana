@@ -2262,10 +2262,10 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
   inset: 0;
   z-index: 1;
   background: linear-gradient(
-    160deg,
-    rgba(10, 15, 10, 0.72) 0%,
-    rgba(10, 20, 14, 0.55) 50%,
-    rgba(5, 10, 20, 0.75) 100%
+    105deg,
+    rgba(4, 8, 6, 0.88) 0%,
+    rgba(6, 12, 8, 0.80) 40%,
+    rgba(5, 10, 20, 0.60) 100%
   );
 }
 .hero-content {
@@ -2303,11 +2303,12 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
   backdrop-filter: blur(8px);
 }
 .hero-lede {
-  color: rgba(250, 246, 238, 0.88);
+  color: var(--cream);
   font-size: 1.2rem;
   max-width: 36rem;
   margin-bottom: 2rem;
   line-height: 1.55;
+  text-shadow: 0 1px 18px rgba(0, 0, 0, 0.55);
 }
 .hero-trust-light .trust-item {
   color: rgba(250, 246, 238, 0.85);
@@ -2749,3 +2750,185 @@ section { padding: clamp(4rem, 9vw, 7.5rem) 0; }
   /* BA grid: single column on tiny */
   .ba-grid-3 { grid-template-columns: 1fr; }
 }
+
+/* ============================================================
+   MODERN INTERACTIONS & ANIMATIONS
+   ============================================================ */
+
+/* ── Scroll progress bar ── */
+.scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: linear-gradient(90deg, var(--banana), var(--banana-bright));
+  z-index: 9999;
+  pointer-events: none;
+  transition: width 0.08s linear;
+}
+
+/* ── Hero entrance animations ── */
+.hero-anim {
+  opacity: 0;
+  transform: translateY(32px);
+}
+.hero-anim.in {
+  animation: heroSlideUp 0.9s var(--ease-out) forwards;
+}
+@keyframes heroSlideUp {
+  to { opacity: 1; transform: translateY(0); }
+}
+
+/* ── Button shimmer sweep ── */
+.btn::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(
+    105deg,
+    transparent 38%,
+    rgba(255, 255, 255, 0.22) 50%,
+    transparent 62%
+  );
+  transform: translateX(-120%);
+  transition: transform 0.55s var(--ease-out);
+  border-radius: inherit;
+}
+.btn:hover::before { transform: translateX(120%); }
+
+/* ── Nav underline slide ── */
+.nav-links a {
+  position: relative;
+}
+.nav-links a::after {
+  content: '';
+  position: absolute;
+  bottom: -3px;
+  left: 0;
+  width: 0;
+  height: 1.5px;
+  background: var(--banana-deep);
+  transition: width 0.28s var(--ease-out);
+}
+.nav-links a:hover::after { width: 100%; }
+
+/* ── Service card lift & glow ── */
+.service-card {
+  will-change: transform;
+  transition: transform 0.4s var(--ease-out), box-shadow 0.4s var(--ease-out), border-color 0.3s;
+}
+.service-card:hover {
+  transform: translateY(-10px) scale(1.015);
+  box-shadow: 0 28px 56px -16px rgba(0, 0, 0, 0.14), 0 0 0 1.5px var(--banana);
+}
+
+/* ── Stagger delay for service cards ── */
+.services-grid .service-card:nth-child(1) { --stagger: 0ms; }
+.services-grid .service-card:nth-child(2) { --stagger: 80ms; }
+.services-grid .service-card:nth-child(3) { --stagger: 160ms; }
+.services-grid .service-card:nth-child(4) { --stagger: 240ms; }
+.services-grid .service-card:nth-child(5) { --stagger: 320ms; }
+.services-grid .service-card:nth-child(6) { --stagger: 400ms; }
+.service-card.fade-in.in {
+  transition-delay: var(--stagger, 0ms);
+}
+
+/* ── Testimonial card hover ── */
+.testimonial {
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s var(--ease-out);
+}
+.testimonial:hover {
+  transform: translateY(-8px);
+  box-shadow: 0 24px 48px -16px rgba(0, 0, 0, 0.13);
+}
+
+/* ── Stagger delay for testimonials ── */
+.testimonial-grid .testimonial:nth-child(1) { --stagger: 0ms; }
+.testimonial-grid .testimonial:nth-child(2) { --stagger: 120ms; }
+.testimonial-grid .testimonial:nth-child(3) { --stagger: 240ms; }
+.testimonial-grid .testimonial.fade-in.in { transition-delay: var(--stagger, 0ms); }
+
+/* ── Before/After card hover ── */
+.ba-card {
+  transition: transform 0.35s var(--ease-out), box-shadow 0.35s;
+}
+.ba-card:hover {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow: 0 20px 40px -12px rgba(0, 0, 0, 0.2);
+}
+
+/* ── FAQ item entrance ── */
+.faq-item {
+  transition: background 0.2s;
+}
+.faq-item:hover {
+  background: var(--cream-deep);
+}
+
+/* ── Count-up span ── */
+.count-up { display: inline; }
+
+/* ── Logo strip marquee ── */
+@media (max-width: 760px) {
+  .areas {
+    overflow: hidden;
+    -webkit-mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+    mask-image: linear-gradient(90deg, transparent, black 10%, black 90%, transparent);
+  }
+  .areas-inner {
+    display: flex;
+    gap: 1.5rem;
+    animation: marquee 18s linear infinite;
+    width: max-content;
+  }
+  @keyframes marquee {
+    from { transform: translateX(0); }
+    to   { transform: translateX(-50%); }
+  }
+}
+
+/* ── Section head stagger ── */
+.section-head .left, .section-head .right {
+  opacity: 0;
+  transform: translateY(20px);
+  transition: opacity 0.7s var(--ease-out), transform 0.7s var(--ease-out);
+}
+.section-head.in .left { opacity: 1; transform: translateY(0); }
+.section-head.in .right {
+  opacity: 1;
+  transform: translateY(0);
+  transition-delay: 120ms;
+}
+
+/* ── Back-to-top button ── */
+.back-to-top {
+  position: fixed;
+  bottom: 2rem;
+  right: 2rem;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  background: var(--ink);
+  color: var(--cream);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 80;
+  opacity: 0;
+  pointer-events: none;
+  transform: translateY(12px);
+  transition: opacity 0.3s var(--ease-out), transform 0.3s var(--ease-out), background 0.2s;
+  cursor: pointer;
+  border: none;
+}
+.back-to-top.visible {
+  opacity: 1;
+  pointer-events: auto;
+  transform: translateY(0);
+}
+.back-to-top:hover {
+  background: var(--banana);
+  color: var(--ink);
+}
+.back-to-top svg { width: 18px; height: 18px; }
