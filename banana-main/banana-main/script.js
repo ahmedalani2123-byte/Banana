@@ -2,6 +2,30 @@
    BANANA PROPERTY SERVICES — SHARED INTERACTIVITY
    ===================================================== */
 
+// ---------- SCROLL PROGRESS BAR ----------
+const progressBar = document.getElementById('scrollProgress');
+if (progressBar) {
+  window.addEventListener('scroll', () => {
+    const pct = window.scrollY / (document.documentElement.scrollHeight - window.innerHeight) * 100;
+    progressBar.style.width = pct + '%';
+  }, { passive: true });
+}
+
+// ---------- BACK TO TOP ----------
+const backToTop = document.getElementById('backToTop');
+if (backToTop) {
+  window.addEventListener('scroll', () => {
+    backToTop.classList.toggle('visible', window.scrollY > 500);
+  }, { passive: true });
+  backToTop.addEventListener('click', () => window.scrollTo({ top: 0, behavior: 'smooth' }));
+}
+
+// ---------- HERO ENTRANCE ANIMATIONS ----------
+document.querySelectorAll('.hero-anim').forEach(el => {
+  const delay = parseInt(el.dataset.delay || 0);
+  setTimeout(() => el.classList.add('in'), delay);
+});
+
 // ---------- HEADER scroll effect ----------
 const header = document.querySelector('.site-header');
 if (header) {
@@ -101,8 +125,7 @@ document.querySelectorAll('.faq-item').forEach(item => {
 });
 
 // ---------- Fade-in on scroll ----------
-const fadeEls = document.querySelectorAll('.fade-in');
-if (fadeEls.length && 'IntersectionObserver' in window) {
+if ('IntersectionObserver' in window) {
   const io = new IntersectionObserver((entries) => {
     entries.forEach(e => {
       if (e.isIntersecting) {
@@ -111,7 +134,44 @@ if (fadeEls.length && 'IntersectionObserver' in window) {
       }
     });
   }, { threshold: 0.12, rootMargin: '0px 0px -60px 0px' });
-  fadeEls.forEach(el => io.observe(el));
+  document.querySelectorAll('.fade-in').forEach(el => io.observe(el));
+
+  // Section heads
+  const sectionHeadIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        e.target.classList.add('in');
+        sectionHeadIO.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.15 });
+  document.querySelectorAll('.section-head').forEach(el => sectionHeadIO.observe(el));
+
+  // Counter animation
+  function animateCount(el) {
+    const target = parseFloat(el.dataset.count);
+    const isDecimal = target % 1 !== 0;
+    const duration = 1400;
+    const start = performance.now();
+    const easeOut = t => 1 - Math.pow(1 - t, 3);
+    function tick(now) {
+      const progress = Math.min((now - start) / duration, 1);
+      const value = easeOut(progress) * target;
+      el.textContent = isDecimal ? value.toFixed(1) : Math.round(value);
+      if (progress < 1) requestAnimationFrame(tick);
+      else el.textContent = isDecimal ? target.toFixed(1) : target;
+    }
+    requestAnimationFrame(tick);
+  }
+  const countIO = new IntersectionObserver((entries) => {
+    entries.forEach(e => {
+      if (e.isIntersecting) {
+        animateCount(e.target);
+        countIO.unobserve(e.target);
+      }
+    });
+  }, { threshold: 0.5 });
+  document.querySelectorAll('[data-count]').forEach(el => countIO.observe(el));
 }
 
 // ---------- BOOKING PAGE logic ----------
