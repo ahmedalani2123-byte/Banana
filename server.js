@@ -1,54 +1,58 @@
 /**
- * netlify/functions/homebase-lead.js
- * Netlify serverless function — receives quote/lead form submissions
- * and posts them to Homebase as a team message.
+ * server.js
+ * Express server for Railway deployment.
+ * Serves the static site and handles API routes.
  *
  * ── SETUP ────────────────────────────────────────────────────────
- * 1. Log in to Homebase → Settings → Integrations → API
- *    Copy your API key.
+ * Set the following environment variables in Railway → Variables:
+ *   HOMEBASE_API_KEY      = your_api_key_here
+ *   HOMEBASE_LOCATION_ID  = your_location_id_here
  *
- * 2. Find your Location ID:
- *    GET https://api.joinhomebase.com/v2/locations
- *    Authorization: Bearer YOUR_API_KEY
- *
- * 3. Add these in Netlify → Site settings → Environment variables:
- *    HOMEBASE_API_KEY      = your_api_key_here
- *    HOMEBASE_LOCATION_ID  = your_location_id_here
- *
- * 4. Optional — email fallback via Resend (resend.com):
- *    RESEND_API_KEY        = re_xxxxxxxxxxxx
- *    NOTIFY_EMAIL          = hello@dirtybanana.ca
+ * Optional — email fallback via Resend (resend.com):
+ *   RESEND_API_KEY        = re_xxxxxxxxxxxx
+ *   NOTIFY_EMAIL          = hello@dirtybanana.ca
  * ─────────────────────────────────────────────────────────────────
  */
 
-export const handler = async (event) => {
-  // Only POST
-  if (event.httpMethod !== 'POST') {
-    return {
-      statusCode: 405,
-      body: JSON.stringify({ error: 'Method not allowed' }),
-    };
+import express from 'express';
+import path from 'path';
+import { fileURLToPath } from 'url';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const app  = express();
+const PORT = process.env.PORT || 3000;
+const STATIC_DIR = path.join(__dirname, 'banana-main', 'banana-main');
+
+// ── Security + cache headers ──────────────────────────────────
+app.use((req, res, next) => {
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+
+  const url = req.path;
+  if (url.startsWith('/images/') || url.endsWith('.css') || url.endsWith('.js')) {
+    res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
   }
 
-  let body = {};
-  try {
-    body = JSON.parse(event.body || '{}');
-  } catch {
-    return { statusCode: 400, body: JSON.stringify({ error: 'Invalid JSON' }) };
-  }
+  next();
+});
 
+app.use(express.json());
+
+// ── API: receive quote / lead form submissions ────────────────
+app.post('/api/homebase-lead', async (req, res) => {
   const {
-    name     = '',
-    phone    = '',
-    email    = '',
-    address  = '',
-    features = '',
+    name        = '',
+    phone       = '',
+    email       = '',
+    address     = '',
+    features    = '',
     contactPref = '',
-    notes    = '',
-    source   = 'Website quote form',
-  } = body;
+    notes       = '',
+    source      = 'Website quote form',
+  } = req.body || {};
 
-  // ── Build the Homebase message ───────────────────────────────
   const timestamp = new Date().toLocaleString('en-CA', {
     timeZone:  'America/Vancouver',
     dateStyle: 'medium',
@@ -72,7 +76,6 @@ export const handler = async (event) => {
 
   const messageBody = lines.join('\n');
 
-  // ── 1. Post to Homebase ──────────────────────────────────────
   if (process.env.HOMEBASE_API_KEY && process.env.HOMEBASE_LOCATION_ID) {
     try {
       const hbRes = await fetch(
@@ -95,14 +98,10 @@ export const handler = async (event) => {
       console.error('Homebase fetch error:', err.message);
     }
   } else {
-    console.warn(
-      'Homebase env vars missing (HOMEBASE_API_KEY / HOMEBASE_LOCATION_ID). ' +
-      'Add them in Netlify → Site settings → Environment variables.'
-    );
+    console.warn('Homebase env vars missing (HOMEBASE_API_KEY / HOMEBASE_LOCATION_ID).');
   }
 
-  // ── 2. Optional email fallback via Resend ────────────────────
-  // Uncomment after adding RESEND_API_KEY + NOTIFY_EMAIL in Netlify env vars.
+  // Optional email fallback via Resend — uncomment after adding env vars.
   //
   // if (process.env.RESEND_API_KEY) {
   //   await fetch('https://api.resend.com/emails', {
@@ -120,10 +119,14 @@ export const handler = async (event) => {
   //   });
   // }
 
-  // Always return 200 — the customer already sees the success screen
-  return {
-    statusCode: 200,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ ok: true }),
-  };
-};
+  // Always 200 — customer already sees the success screen
+  res.json({ ok: true });
+});
+
+// ── Static files + clean URLs ─────────────────────────────────
+app.use(express.static(STATIC_DIR));
+
+app.get('/services', (req, res) => res.sendFile(path.join(STATIC_DIR, 'services.html')));
+app.get('/book',     (req, res) => res.sendFile(path.join(STATIC_DIR, 'book.html')));
+
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
